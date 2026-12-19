@@ -1,5 +1,5 @@
 // Plays level 1 in the real game (no ?test, so fades and HUD buttons work as on the iPad) and checks two child habits:
-// a double tap on "التالي" opens level 2 (not 3), and tapping restart while Bobo celebrates still saves the win.
+// a tap as the win card appears does nothing, a double tap on "التالي" opens level 2 (not 3), and restart while Bobo celebrates still saves the win.
 // Usage: node test/ui.mjs [size]
 import { browser, open } from './lib.mjs';
 const [size = 'ipad'] = process.argv.slice(2);
@@ -10,7 +10,7 @@ const pts = await tp.evaluate(() => { HB.S.tips = new Proxy({}, { get: () => 1 }
 await tp.context().close();
 async function playLevel1() {
   const p = await open(b, size, '', errors);
-  await p.click('#bPlay'); await p.waitForTimeout(900);
+  await p.click('#bPlay'); await p.waitForTimeout(1500);
   await p.click('#sheet.on [data-a=ok]'); await p.waitForTimeout(400); // level 1's tip
   await p.mouse.move(...pts[0]); await p.mouse.down();
   for (let i = 1; i < pts.length; i++) await p.mouse.move(...pts[i], { steps: 40 });
@@ -19,8 +19,12 @@ async function playLevel1() {
 }
 const fails = [];
 let p = await playLevel1();
-await p.waitForSelector('#sheet.on [data-a=next]', { timeout: 15000 }); await p.waitForTimeout(400);
+await p.waitForSelector('#sheet.on [data-a=next]', { timeout: 15000 });
 const bx = await p.locator('#sheet.on [data-a=next]').boundingBox(), cx = bx.x + bx.width / 2, cy = bx.y + bx.height / 2;
+// a child still tapping the game when the card pops up must not skip it
+await p.mouse.click(cx, cy); await p.waitForTimeout(500);
+if (!(await p.$('#sheet.on [data-a=next]'))) fails.push('a tap as the win card appeared skipped it');
+await p.waitForTimeout(400);
 await p.mouse.click(cx, cy); await p.waitForTimeout(60); await p.mouse.click(cx, cy); await p.waitForTimeout(1200);
 const lvl = await p.textContent('#lvl');
 if (lvl.trim() !== 'المرحلة ٢') fails.push('double tap on next opened ' + lvl);

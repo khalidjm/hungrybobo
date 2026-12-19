@@ -1,6 +1,6 @@
 // Offline cache. Whenever any file changes, bump V here and every ?v= in index.html to the same number:
 // the new page then never runs with scripts from the old cache.
-const V = 4, VERSION = 'hungrybobo-v' + V;
+const V = 5, VERSION = 'hungrybobo-v' + V;
 const FILES = ['./', './index.html', `./js/game.js?v=${V}`, `./fonts/Alexandria-arabic.woff2?v=${V}`, `./fonts/Alexandria-latin.woff2?v=${V}`,
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 

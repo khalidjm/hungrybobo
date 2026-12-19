@@ -143,19 +143,34 @@ function updateHints(dt, t) {
 }
 
 // ---------- touch ----------
+// The finger that moves draws. A thumb resting on the screen while a child holds the iPad never moves, so it never
+// keeps the line; a second finger takes the line over only once the drawing finger is still (or Safari lost its lift-off).
 let pointer = null;
+const fingers = new Map(); // pointerId -> where it went down and when it last moved
 const rel = e => { const r = canvas.getBoundingClientRect(); return toWorld(e.clientX - r.left, e.clientY - r.top); };
+function begin(id, at) { const w = rel(at); if (game.strokeStart(w.x, w.y)) { pointer = id; tutorial = false; } }
 canvas.addEventListener('pointerdown', e => {
   audio.unlock();
   if (mode !== 'play' || paused) return;
-  if (pointer !== null) { if (!e.isPrimary) return; game.strokeEnd(); pointer = null; } // a new first finger means the old touch ended, even if Safari never said so
-  const w = rel(e); if (game.strokeStart(w.x, w.y)) { pointer = e.pointerId; canvas.setPointerCapture(e.pointerId); tutorial = false; }
+  fingers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, t: performance.now() });
+  canvas.setPointerCapture(e.pointerId);
+  if (pointer === null) begin(e.pointerId, e);
 });
 canvas.addEventListener('pointermove', e => {
-  if (e.pointerId !== pointer) return;
+  const f = fingers.get(e.pointerId); if (!f || mode !== 'play' || paused) return;
+  const now = performance.now();
+  if (Math.hypot(e.clientX - f.lx, e.clientY - f.ly) > 2) f.t = now; // a resting thumb only jitters a pixel or so
+  f.lx = e.clientX; f.ly = e.clientY;
+  if (Math.hypot(e.clientX - f.clientX, e.clientY - f.clientY) > 12) f.moved = true;
+  if (e.pointerId !== pointer) {
+    const cur = fingers.get(pointer);
+    if (!f.moved || (cur && now - cur.t < 250)) return; // the drawing finger is still moving: keep it
+    game.strokeEnd(); pointer = null; begin(e.pointerId, f); // the line starts where this finger first touched
+    if (pointer === null) return;
+  }
   for (const ev of (e.getCoalescedEvents?.() || [e])) { const w = rel(ev); game.strokeMove(w.x, w.y); }
 });
-const up = e => { if (e.pointerId !== pointer) return; pointer = null; game.strokeEnd(); };
+const up = e => { fingers.delete(e.pointerId); if (e.pointerId !== pointer) return; pointer = null; game.strokeEnd(); };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', up);
 let tiltAsked = false;
 document.addEventListener('pointerdown', () => {
@@ -188,7 +203,8 @@ const ICON = {
 const FACE = $('splash').querySelector('svg').outerHTML.replace('class="blob"', 'class="face"');
 function openSheet(html, on = {}) {
   const card = $('card'); card.innerHTML = html;
-  card.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => { audio.sfx('tap'); on[b.dataset.a]?.(b); }));
+  const at = performance.now();
+  card.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => { if (!TEST && performance.now() - at < 700) return; audio.sfx('tap'); on[b.dataset.a]?.(b); })); // a child still tapping the game must not hit a button that just appeared
   $('sheet').classList.add('on');
 }
 function closeSheet() { $('sheet').classList.remove('on'); }
