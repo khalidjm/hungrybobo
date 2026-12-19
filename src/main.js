@@ -345,7 +345,7 @@ setMode('home');
 showDemo();
 $('playLv').textContent = 'المرحلة ' + ar(firstTodo() + 1);
 if (TEST) {
-  window.HB = { game, LEVELS, R, S, startLevel, solve, relayout, setMode, openWard, openMap, goHome, thumb, onEnd, pause, showDemo, undo };
+  window.HB = { game, LEVELS, R, S, toScreen, startLevel, solve, relayout, setMode, openWard, openMap, goHome, thumb, onEnd, pause, showDemo, undo };
   $('splash').remove();
 } else {
   setTimeout(() => { $('splash').classList.add('out'); setTimeout(() => $('splash').remove(), 600); }, 500);

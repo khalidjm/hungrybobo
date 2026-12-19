@@ -79,7 +79,7 @@ function startMusic() {
     o.connect(g); g.connect(musicBus); o.start(when); o2.start(when); o.stop(when + dur + 0.05); o2.stop(when + dur + 0.05);
   };
   music = setInterval(() => {
-    if (ac.state !== 'running') return;
+    if (ac.state !== 'running' || !A.music) { t = ac.currentTime + 0.1; return; } // off: make no notes, and don't replay missed ones later
     while (t < ac.currentTime + 0.5) {
       const n = pattern[step % 32];
       if (n !== null) pluck(base * Math.pow(2, n / 12), t, 0.5, 0.5);

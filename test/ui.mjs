@@ -6,7 +6,7 @@ const [size = 'ipad'] = process.argv.slice(2);
 const errors = [], b = await browser();
 // hint points in screen pixels, from test mode (same viewport, same layout)
 const tp = await open(b, size);
-const pts = await tp.evaluate(() => { HB.S.tips = new Proxy({}, { get: () => 1 }); HB.startLevel(0); const R = HB.R, C = Math.cos(16 * Math.PI / 180); return HB.game.hints[0].map(q => [R.W / 2 + (q.x - R.cx) * R.s, R.H / 2 - (q.y - R.cy) * R.s * C]); });
+const pts = await tp.evaluate(() => { HB.S.tips = new Proxy({}, { get: () => 1 }); HB.startLevel(0); return HB.game.hints[0].map(q => { const s = HB.toScreen(q.x, q.y); return [s.x, s.y]; }); });
 await tp.context().close();
 async function playLevel1() {
   const p = await open(b, size, '', errors);

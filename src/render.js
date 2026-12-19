@@ -131,6 +131,7 @@ let look = null;
 export function setWorld(w) {
   if (look?.key === w.key) return look;
   if (look) { for (const k of ['sand', 'back', 'rock']) { look.mats[k].map.dispose(); look.mats[k].dispose(); } }
+  R.backdrop.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); // clear() alone leaves them on the GPU
   R.backdrop.clear();
   const tex = makeTextures(w);
   const mats = {
