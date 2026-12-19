@@ -28,6 +28,8 @@ await p.waitForTimeout(400);
 await p.mouse.click(cx, cy); await p.waitForTimeout(60); await p.mouse.click(cx, cy); await p.waitForTimeout(1200);
 const lvl = await p.textContent('#lvl');
 if (lvl.trim() !== 'المرحلة ٢') fails.push('double tap on next opened ' + lvl);
+const under = await p.evaluate(([x, y]) => document.elementFromPoint(x, y).id, [cx, cy]);
+if (under !== 'c') fails.push('the closed win card still covers the sand: a touch there hit #' + under);
 await p.context().close();
 p = await playLevel1();
 await p.waitForSelector('#germs i.gone', { timeout: 15000 }); await p.waitForTimeout(300);

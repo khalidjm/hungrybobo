@@ -161,9 +161,15 @@ export class Game {
   strokeStart(x, y) {
     if (this.state !== 'play' || this.demo) return false;
     this.undoStack.push(this.snapshot()); if (this.undoStack.length > 20) this.undoStack.shift();
-    this.stroke = { x, y }; this.digTo(x, y); return true;
+    // A line a child starts on Bobo's upper half is lowered to his middle for the whole stroke: dug where the finger is,
+    // its floor would sit above his bottom (or above a germ pocket beside him) and he could not climb out.
+    const p = this.players.find(p => p.alive && !p.transit && Math.hypot(p.center().x - x, p.center().y - y) < p.R + 0.25);
+    // A line that climbs from Bobo (to a fan, a pipe…) goes back to the finger once it is 1 unit above where it started.
+    this.stroke = { x, y, y0: y, oy: p ? Math.min(0, p.center().y - y) : 0 };
+    this.stroke.y = this.lift(y); this.digTo(x, this.stroke.y); return true;
   }
-  strokeMove(x, y) { if (this.stroke) this.digTo(x, y); }
+  lift(y) { const s = this.stroke; return y + s.oy * clamp(s.y0 + 1 - y, 0, 1); }
+  strokeMove(x, y) { if (this.stroke) this.digTo(x, this.lift(y)); }
   strokeEnd() { if (!this.stroke) return; this.stroke = null; this.terrain.rebuild(true); }
   digTo(x, y) {
     const s = this.stroke, r = this.brush(), d = Math.hypot(x - s.x, y - s.y), n = Math.max(1, Math.ceil(d / 0.12));
