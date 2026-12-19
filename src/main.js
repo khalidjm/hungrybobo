@@ -147,7 +147,8 @@ let pointer = null;
 const rel = e => { const r = canvas.getBoundingClientRect(); return toWorld(e.clientX - r.left, e.clientY - r.top); };
 canvas.addEventListener('pointerdown', e => {
   audio.unlock();
-  if (mode !== 'play' || paused || pointer !== null) return;
+  if (mode !== 'play' || paused) return;
+  if (pointer !== null) { if (!e.isPrimary) return; game.strokeEnd(); pointer = null; } // a new first finger means the old touch ended, even if Safari never said so
   const w = rel(e); if (game.strokeStart(w.x, w.y)) { pointer = e.pointerId; canvas.setPointerCapture(e.pointerId); tutorial = false; }
 });
 canvas.addEventListener('pointermove', e => {
@@ -155,7 +156,7 @@ canvas.addEventListener('pointermove', e => {
   for (const ev of (e.getCoalescedEvents?.() || [e])) { const w = rel(ev); game.strokeMove(w.x, w.y); }
 });
 const up = e => { if (e.pointerId !== pointer) return; pointer = null; game.strokeEnd(); };
-canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', up);
 let tiltAsked = false;
 document.addEventListener('pointerdown', () => {
   audio.unlock();
