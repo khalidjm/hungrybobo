@@ -46,11 +46,6 @@ export function layout(W, H, ins, f = { x: 0, y: 0, w: CORE_W, h: CORE_H }) {
 function aim(dx, dy) {
   R.cam.position.set(R.cx + dx, R.cy + dy + SIN * R.dist, COS * R.dist); R.cam.lookAt(R.cx + dx, R.cy + dy, 0);
 }
-// What the camera sees on the plane z (world rect). A point at depth z shows z*tan(pitch) higher.
-export function visible(z = 0) {
-  const hw = R.W / R.s / 2, hh = R.H / R.s / 2 / COS, up = -z * SIN / COS;
-  return { x0: R.cx - hw, x1: R.cx + hw, y0: R.cy - hh - up, y1: R.cy + hh - up };
-}
 export const toWorld = (px, py) => ({ x: R.cx + (px - R.W / 2) / R.s, y: R.cy - (py - R.H / 2) / (R.s * COS) });
 export const toScreen = (x, y, z = 0) => ({ x: R.W / 2 + (x - R.cx) * R.s, y: R.H / 2 - ((y - R.cy) * COS - z * SIN) * R.s });
 

@@ -13,7 +13,7 @@ const fmt = new Intl.NumberFormat('ar', { numberingSystem: 'arab' }), ar = n => 
 const PER = 10, KEY = 'hungrybobo.save', TEST = /[?&]test/.test(location.search);
 
 // ---------- saved progress (own key, games on this site share storage) ----------
-const S = Object.assign({ done: [], cur: 0, hat: 'none', color: COLORS[0].id, sound: true, music: true, tilt: false, tips: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+const S = Object.assign({ done: [], hat: 'none', color: COLORS[0].id, sound: true, music: true, tilt: false, tips: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 const save = () => { if (!TEST) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const doneCount = () => S.done.filter(Boolean).length;
 const isOpen = i => i === 0 || !!S.done[i - 1] || !!S.done[i];
@@ -23,7 +23,7 @@ audio.setSound(S.sound); audio.A.music = S.music;
 // ---------- setup ----------
 const canvas = $('c');
 initRender(canvas);
-let mode = 'boot', paused = false, levelI = 0, look = null, hintOn = false, tutorial = false, lastTap = 0;
+let mode = 'boot', paused = false, levelI = 0, look = null, hintOn = false, tutorial = false;
 const game = new Game({
   sfx: (n) => audio.sfx(n),
   dust: (x, y, gone) => { audio.dig(gone); if (Math.random() < 0.6) R.fx.spawn(x + (Math.random() - 0.5) * 0.6, y + (Math.random() - 0.5) * 0.6, 0.1, (Math.random() - 0.5) * 3, Math.random() * 3, 1 + Math.random(), 0.05 + Math.random() * 0.05, look?.w.sand[Math.random() < 0.5 ? 0 : 1] || '#c98b52', 0.7); },
@@ -56,7 +56,8 @@ function showDemo() {
 }
 let fading = false;
 function fade(fn) {
-  if (fading || TEST) { fn(); return; }
+  if (TEST) { fn(); return; }
+  if (fading) return; // a second tap during the fade would run the action again (skipped a level)
   fading = true; $('fade').classList.add('on');
   setTimeout(() => { fn(); requestAnimationFrame(() => { $('fade').classList.remove('on'); fading = false; }); }, 230);
 }
@@ -67,7 +68,7 @@ function setMode(m) {
   relayout();
 }
 function startLevel(i, opts = {}) {
-  i = clamp(i, 0, LEVELS.length - 1); levelI = i; S.cur = i; save();
+  i = clamp(i, 0, LEVELS.length - 1); levelI = i;
   closeSheet(); paused = false;
   setMode('play');
   loadInto(LEVELS[i], { world: Math.floor(i / PER), snap: opts.snap, undo: opts.undo || [] });
@@ -308,7 +309,7 @@ function drawConfetti() {
 
 // ---------- buttons ----------
 const tap = (id, fn) => $(id).addEventListener('click', () => { audio.sfx('tap'); fn(); });
-tap('bPause', pause); tap('bRestart', restart);
+tap('bPause', pause); tap('bRestart', () => { if (game.state !== 'won') restart(); }); // the win is saved when the sheet opens
 $('bUndo').addEventListener('click', () => { if (game.state === 'play' || game.state === 'lost') undo(); });
 tap('bHint', () => { hintOn = !hintOn; if (hintOn) audio.sfx('hint'); });
 tap('bPlay', () => fade(() => startLevel(firstTodo())));

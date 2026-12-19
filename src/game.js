@@ -26,17 +26,16 @@ export class Game {
     const rows = parseLevel(lv), ch = (c, r) => rows[clamp(r, 0, ROWS - 1)][clamp(c, 0, COLS - 1)];
     this.lv = lv; this.rows = rows; this.skin = opts.skin; this.demo = !!opts.demo;
     this.ents = []; this.groupSeq = 0; this.t = 0; this.state = 'play'; this.endT = 0; this.cause = null; this.acc = 0;
-    this.stroke = null; this.colT = 0; this.undoStack = opts.undo || []; this.seed = 12345; this.hintStep = 0; this.events = [];
+    this.stroke = null; this.colT = 0; this.undoStack = opts.undo || []; this.seed = 12345; this.hintStep = 0;
     this.world = new World({ gravity: { x: 0, y: GRAVITY } });
     this.ground = this.world.createBody();
-    // field covers what the camera sees (iPad shows more sand at the sides, iPhone more above and below)
+    // main.js always passes FIELD_VIEW, so every screen gets the same field (wide enough for iPad mini landscape)
     const v = opts.view || { x0: -0.5, x1: CORE_W + 0.5, y0: -0.5, y1: CORE_H + 0.5 };
     const X0 = Math.floor(clamp(v.x0 - 0.4, -20, -0.6) / RES) * RES, X1 = Math.ceil(clamp(v.x1 + 0.4, CORE_W + 0.6, CORE_W + 20) / RES) * RES; // 20: the home screen on iPad mini landscape is the widest view
     const Y0 = Math.floor(clamp(v.y0 - 0.4, -10, -0.6) / RES) * RES, Y1 = Math.ceil(clamp(v.y1 + 0.4, CORE_H + 0.6, CORE_H + 5) / RES) * RES;
     const nx = Math.round((X1 - X0) / RES) + 1, ny = Math.round((Y1 - Y0) / RES) + 1;
     this.bounds = { x0: X0, y0: Y0, x1: X0 + (nx - 1) * RES, y1: Y0 + (ny - 1) * RES };
     const sand = new Field(X0, Y0, nx, ny), rock = new Field(X0, Y0, nx, ny), back = new Field(X0, Y0, nx, ny);
-    // sky: empty cells reachable from the top row; everything else has a cave wall behind it
     // sky: open cells above the first solid cell of their column; below that there is a cave wall
     const sky = rows.map(r => [...r].map(() => false));
     for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS && !SOLID.includes(rows[r][c]); r++) sky[r][c] = true;
@@ -171,7 +170,7 @@ export class Game {
     let gone = 0, px = s.x, py = s.y;
     for (let k = 1; k <= n; k++) { const qx = s.x + (x - s.x) * k / n, qy = s.y + (y - s.y) * k / n; gone += this.terrain.dig(px, py, qx, qy, r); px = qx; py = qy; }
     if (d === 0) gone += this.terrain.dig(x, y, x, y, r);
-    s.x = x; s.y = y; this.dug = (this.dug || 0) + gone;
+    s.x = x; s.y = y;
     if (gone > 0.002) {
       const t = this.lv && this.hooks.dust; t?.(x, y, gone);
     }
@@ -236,7 +235,7 @@ export class Game {
   eat(p, q) {
     q.kill(); q.suck = { t: 0, to: () => p.alive ? p.mouth?.() || p.center() : q.last };
     p.grow(GROW * q.r * q.r, 0.28); p.mood = 'chew'; p.moodT = 0.7;
-    this.sfx('gulp'); this.events.push(['eat', q.last]);
+    this.sfx('gulp');
     R.glow.add(q.last.x, q.last.y, PLANE_Z + 0.6, 1.4, '#9effe0', 0.35, 1.6);
   }
   germEats(q, p) {
@@ -280,7 +279,7 @@ export class Game {
     R.glow.add(c.x, c.y, PLANE_Z + 0.8, 5, '#ffc06a', 0.45, 1.5); R.glow.add(c.x, c.y, PLANE_Z + 0.9, 2.5, '#ffffff', 0.2, 1.3);
     R.shake = Math.max(R.shake, 1); this.sfx('boom');
   }
-  win() { this.state = 'won'; this.endT = 1.9; for (const p of this.alivePlayers()) { p.mood = 'happy'; p.moodT = 99; } for (const b of this.babies) if (b.alive) { b.mood = 'happy'; b.moodT = 99; } this.sfx('win'); this.events.push(['win']); }
+  win() { this.state = 'won'; this.endT = 1.9; for (const p of this.alivePlayers()) { p.mood = 'happy'; p.moodT = 99; } for (const b of this.babies) if (b.alive) { b.mood = 'happy'; b.moodT = 99; } this.sfx('win'); }
   lose(cause) { if (this.state !== 'play') return; this.state = 'lost'; this.cause = cause; this.endT = 1.3; this.stroke = null; for (const p of this.alivePlayers()) { p.mood = 'scared'; p.moodT = 99; } this.sfx('lose'); }
 
   // ---------- undo ----------
