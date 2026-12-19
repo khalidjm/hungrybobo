@@ -1,9 +1,14 @@
-// A line a child starts on Bobo's upper part must still carry him down (level 18, from the user's recording 2026-12-19).
+// A line a child starts on Bobo's upper part must still carry him down (the old level 18, from the user's recording 2026-12-19).
 // Before the fix the tunnel floor started above Bobo's bottom and he sat still. Usage: node test/frombobo.mjs [size]
 import { browser, open } from './lib.mjs';
+// the map as it was when the user recorded it; later redesigns of level 18 must not move this check
+const OLD18 = { g: '\n' + [...Array(3).fill('.'.repeat(18)), '.........@........', '.'.repeat(18), ...Array(11).fill('#'.repeat(18)),
+  '#########n########', ...Array(3).fill('#'.repeat(18)), '###a##############', ...Array(5).fill('#'.repeat(18)), '##############b###', ...Array(2).fill('#'.repeat(18)),
+  ...Array(2).fill('##' + '~'.repeat(14) + '##'), '#'.repeat(18)].join('\n'), h: [] };
 const size = process.argv[2] || 'iphone', errors = [];
 const b = await browser(), p = await open(b, size, '?test', errors);
-const res = await p.evaluate(() => {
+const res = await p.evaluate(OLD18 => {
+  HB.LEVELS[17] = OLD18;
   HB.S.tips = new Proxy({}, { get: () => 1 });
   const out = [];
   for (const [ox, oy] of [[0, 0], [0.3, 0.35], [0.1, 0.45], [0.35, 0.1], [-0.2, 0.3]]) {
@@ -15,7 +20,7 @@ const res = await p.evaluate(() => {
     out.push(g.state === 'won' ? 'won' : `stuck from +${ox},+${oy}`);
   }
   return out;
-});
+}, OLD18);
 const fails = res.filter(r => r !== 'won');
 await b.close();
 console.log(size, fails.length || errors.length ? 'FAIL\n' + [...fails, ...errors].join('\n') : 'from Bobo OK (' + res.length + ' starts)');
