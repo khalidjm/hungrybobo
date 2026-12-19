@@ -1,0 +1,1 @@
+{"name":"hungrybobo","private":true,"type":"module","scripts":{"build":"esbuild src/main.js --bundle --minify --format=iife --target=safari15 --outfile=js/game.js"},"dependencies":{"esbuild":"^0.28.2","planck":"^1.5.1","three":"^0.186.1"}}
